@@ -6,9 +6,10 @@ import (
 	"gf2gacha/logger"
 	"gf2gacha/request"
 	"gf2gacha/util"
-	"github.com/pkg/errors"
 	"sort"
 	"time"
+
+	"github.com/pkg/errors"
 )
 
 func HandleCommunityTasks() (messageList []string, err error) {
@@ -87,11 +88,11 @@ func HandleCommunityTasks() (messageList []string, err error) {
 		return nil, errors.WithStack(err)
 	}
 
-	signData, err := request.CommunitySign(webToken)
+	err = request.CommunitySign(webToken)
 	if err != nil {
 		return nil, errors.WithStack(err)
 	}
-	messageList = append(messageList, fmt.Sprintf("%s(UID:%d)签到成功，获得%s*%d", userInfo.User.GameNickName, userInfo.User.GameUid, signData.GetItemName, signData.GetItemCount))
+	messageList = append(messageList, fmt.Sprintf("%s(UID:%d)签到成功", userInfo.User.GameNickName, userInfo.User.GameUid))
 
 	return messageList, nil
 }
