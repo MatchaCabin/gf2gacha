@@ -15,13 +15,13 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 	}
 
 	pool := model.Pool{PoolType: poolType}
-	//自选角色池和皮肤池各期之间不继承保底，需要按期分别计算已垫抽数和大保底，其他卡池共用同一个计数
+	//自选角色池、自选武器池和皮肤池各期之间不继承保底，需要按期分别计算已垫抽数和大保底，其他卡池共用同一个计数
 	var pityKey int64
 	storedCountMap := make(map[int64]int64)
 	previousLoseMap := make(map[int64]bool)
 	for _, storedRecord := range localRecordList {
 		pool.GachaCount++
-		if poolType == 6 || poolType == 9 {
+		if poolType == 6 || poolType == 7 || poolType == 9 {
 			pityKey = storedRecord.PoolId
 		}
 		storedCountMap[pityKey]++
@@ -60,10 +60,12 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 		}
 	}
 
-	//已垫抽数只看最近一期，自选角色池结束后保底作废
+	//已垫抽数只看最近一期，自选池结束后保底作废
 	pool.StoredCount = storedCountMap[pityKey]
-	if endTime := preload.PoolEndTimeMap[pityKey]; poolType == 6 && endTime != 0 && time.Now().Unix() > endTime {
-		pool.StoredCount = 0
+	if poolType == 6 || poolType == 7 {
+		if endTime := preload.PoolEndTimeMap[pityKey]; endTime != 0 && time.Now().Unix() > endTime {
+			pool.StoredCount = 0
+		}
 	}
 
 	return pool, nil

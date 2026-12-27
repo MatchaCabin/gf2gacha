@@ -40,9 +40,13 @@ const title = (): string => {
 // const tagType = ['primary', 'success', 'warning', 'danger']
 
 // 五星抽数对应的标签颜色阈值，依次为绿、蓝、黄的上限，超过则为红
-// 其他卡池综合概率约1.89%，神秘箱和皮肤池按平均出金抽数之比放大
+// 以综合概率1.89%的角色池为基准，概率不同的卡池按平均出金抽数之比缩放
 const getTagThreshold = () => {
   switch (props.pool.poolType) {
+    case 4:
+    case 7:
+      // 综合概率2.18%，70抽保底
+      return [35, 50, 55]
     case 8:
       // 综合概率0.28%，无保底
       return [270, 405, 440]
@@ -163,8 +167,8 @@ const layoutStore = useLayoutStore()
       <div class="w-full text-sm text-purple-600">四星: {{ pool.rank4Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank4Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-blue-600">三星: {{ pool.rank3Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank3Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-green-600">平均出金抽数：{{ pool.rank5Count > 0 ? (rank5GachaCount / pool.rank5Count).toFixed(1) : '无' }}</div>
-      <div class="w-full text-sm text-pink-400">平均出Up抽数：{{ pool.rank5Count - pool.loseCount > 0 ? (rank5GachaCount / (pool.rank5Count - pool.loseCount)).toFixed(1) : '无' }}</div>
-      <div class="w-full text-sm text-red-600" v-if="pool.poolType==3||pool.poolType==4||pool.poolType==6">歪率: {{ pool.rank5Count > 0 ? Math.round(pool.loseCount * 10000 / (pool.rank5Count - pool.guaranteesCount)) / 100 + '%' : '0%' }}</div>
+      <div class="w-full text-sm text-pink-400" v-if="pool.poolType!=8&&pool.poolType!=9">平均出Up抽数：{{ pool.rank5Count - pool.loseCount > 0 ? (rank5GachaCount / (pool.rank5Count - pool.loseCount)).toFixed(1) : '无' }}</div>
+      <div class="w-full text-sm text-red-600" v-if="pool.poolType==3||pool.poolType==4||pool.poolType==6||pool.poolType==7">歪率: {{ pool.rank5Count > 0 ? Math.round(pool.loseCount * 10000 / (pool.rank5Count - pool.guaranteesCount)) / 100 + '%' : '0%' }}</div>
     </div>
     <div class="w-full text-sm text-gray-400 flex flex-row justify-between" v-if="pool.recordList">
       <div>五星抽卡记录：</div>
