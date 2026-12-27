@@ -122,6 +122,8 @@ func ExportMccExcel(uid, saveDir string) error {
 				sheetName = "自选武器"
 			case 8:
 				sheetName = "神秘箱"
+			case 9:
+				sheetName = "新装采购"
 			default:
 				logger.Logger.Warnf("未定义的卡池 poolType:%d poolName:%s", poolTypeUnit.Id, poolTypeUnit.Name)
 				continue

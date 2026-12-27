@@ -15,12 +15,20 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 
 	pool := model.Pool{PoolType: poolType}
 	var isPreviousLose bool
+	//皮肤池各期之间不继承保底，需要按期分别计算已垫抽数，其他卡池共用同一个计数
+	storedCountMap := make(map[int64]int64)
 	for _, storedRecord := range localRecordList {
 		pool.GachaCount++
 		pool.StoredCount++
+		var storedKey int64
+		if poolType == 9 {
+			storedKey = storedRecord.PoolId
+		}
+		storedCountMap[storedKey]++
 		item := preload.ItemMap[storedRecord.ItemId]
 		itemRank := item.Rank
-		if poolType == 8 {
+		//神秘箱和皮肤池中道具自身的等级与卡池中的等级不一致，以卡池中的为准
+		if poolType == 8 || poolType == 9 {
 			itemRank = preload.ItemRankMap[storedRecord.PoolId][storedRecord.ItemId]
 		}
 		if itemRank == 5 {
@@ -41,10 +49,11 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 				Id:    item.Id,
 				Name:  preload.LangMap[item.Name.Id],
 				Lose:  lose,
-				Count: pool.StoredCount,
+				Count: storedCountMap[storedKey],
 			})
 
-			pool.StoredCount = 0
+			pool.StoredCount -= storedCountMap[storedKey]
+			storedCountMap[storedKey] = 0
 			pool.Rank5Count++
 		} else if itemRank == 4 {
 			pool.Rank4Count++

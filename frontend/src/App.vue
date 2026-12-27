@@ -51,6 +51,7 @@ const getAllPoolInfo = async () => {
   await getPoolInfo(1)
   await getPoolInfo(5)
   await getPoolInfo(8)
+  await getPoolInfo(9)
 }
 
 const updatePoolInfo = async (isFull: boolean) => {

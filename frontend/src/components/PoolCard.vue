@@ -31,11 +31,23 @@ const title = (): string => {
       return '自选武器池'
     case 8:
       return '神秘箱'
+    case 9:
+      return '皮肤池'
     default:
       return `未知PoolType: ${props.pool.poolType}`
   }
 }
 // const tagType = ['primary', 'success', 'warning', 'danger']
+
+// 五星抽数对应的标签颜色阈值，依次为绿、蓝、黄的上限，超过则为红
+// 皮肤池综合概率1.18%，100抽保底，按与其他卡池(综合概率约1.89%)的平均出金抽数之比放大，并保证红色落在保底以内
+const tagThreshold = props.pool.poolType === 9 ? [65, 90, 95] : [40, 60, 65]
+const tagType = (count: number) => {
+  if (count <= tagThreshold[0]) return 'success'
+  if (count <= tagThreshold[1]) return 'primary'
+  if (count <= tagThreshold[2]) return 'warning'
+  return 'danger'
+}
 
 const option = {
   tooltip: {
@@ -131,7 +143,7 @@ const layoutStore = useLayoutStore()
       <v-chart class="h-64" :option="option"></v-chart>
     </div>
     <div class="flex flex-col w-full">
-      <div class="w-full text-sm">一共 <span class="text-red-600">{{ pool.gachaCount }}</span> 抽，已垫 <span class="text-red-600">{{ pool.storedCount }}</span> 抽</div>
+      <div class="w-full text-sm">一共 <span class="text-red-600">{{ pool.gachaCount }}</span> 抽<template v-if="pool.poolType!==9">，已垫 <span class="text-red-600">{{ pool.storedCount }}</span> 抽</template></div>
       <div class="w-full text-sm text-amber-600">五星: {{ pool.rank5Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank5Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-purple-600">四星: {{ pool.rank4Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank4Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-blue-600">三星: {{ pool.rank3Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank3Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
@@ -144,7 +156,7 @@ const layoutStore = useLayoutStore()
       <div class="cursor-pointer mr-2 text-blue-400" @click="isDesc=!isDesc">{{ isDesc ? '倒序' : '正序' }}</div>
     </div>
     <div class="w-full flex flex-wrap gap-2">
-      <el-tag class="relative text-sm w-32" v-for="record in getOrderedRecordList()" effect="dark" :type="record.count<=40?'success':record.count<=60?'primary':record.count<=65?'warning':'danger'">
+      <el-tag class="relative text-sm w-32" v-for="record in getOrderedRecordList()" effect="dark" :type="tagType(record.count)">
         <span>{{ record.name }}</span>
         <span class="font-bold">「{{ record.count }}」</span>
         <span v-if="record.lose" class="text-purple-600 font-bold absolute right-1">歪</span>

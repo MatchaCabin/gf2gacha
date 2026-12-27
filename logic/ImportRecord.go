@@ -94,6 +94,8 @@ func ImportMccExcel(uid, excelPath string) error {
 			poolType = 7
 		case "神秘箱":
 			poolType = 8
+		case "新装采购":
+			poolType = 9
 		default:
 			logger.Logger.Warnf("未知Sheet名称:%s", sheetName)
 			continue
