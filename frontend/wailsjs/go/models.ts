@@ -60,6 +60,7 @@ export namespace model {
 	    rank3Count: number;
 	    storedCount: number;
 	    recordList: DisplayRecord[];
+	    outdated: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Pool(source);
@@ -76,6 +77,7 @@ export namespace model {
 	        this.rank3Count = source["rank3Count"];
 	        this.storedCount = source["storedCount"];
 	        this.recordList = this.convertValues(source["recordList"], DisplayRecord);
+	        this.outdated = source["outdated"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

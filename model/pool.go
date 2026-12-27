@@ -10,4 +10,5 @@ type Pool struct {
 	Rank3Count      int64           `json:"rank3Count"`
 	StoredCount     int64           `json:"storedCount"`
 	RecordList      []DisplayRecord `json:"recordList"`
+	Outdated        bool            `json:"outdated"` //存在本地数据表中查不到的卡池或道具
 }

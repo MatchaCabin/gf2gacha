@@ -17,6 +17,11 @@ var (
 
 	PoolTypeMap = make(map[int64]*pb.GachaTypeListDataUnit)
 
+	// OptionalUpItemMap 自选池每期可自选的角色或武器，与常驻不重叠
+	OptionalUpItemMap = make(map[int64]map[int64]struct{})
+	// PoolEndTimeMap 卡池结束时间
+	PoolEndTimeMap = make(map[int64]int64)
+
 	DollNameMapping   = make(map[string]int64)
 	WeaponNameMapping = make(map[string]int64)
 )
@@ -128,6 +133,16 @@ func init() {
 			}
 		}
 
+		PoolEndTimeMap[unit.Id] = unit.EndTime
+
+		//自选池不知道玩家选了哪个，但可自选的角色和武器都不是常驻，因此出的五星不在自选列表中就是歪
+		if (unit.Type == 6 || unit.Type == 7) && len(unit.OptionalUpItem) > 0 {
+			OptionalUpItemMap[unit.Id] = make(map[int64]struct{})
+			for _, itemId := range unit.OptionalUpItem {
+				OptionalUpItemMap[unit.Id][itemId] = struct{}{}
+			}
+		}
+
 		//限定池需要提取upItem来分辨是否歪
 		if unit.Type == 3 || unit.Type == 4 {
 			var upItemGroupString string
@@ -151,9 +166,47 @@ func init() {
 		}
 	}
 
+	//皮肤池的掉落列表不在GachaData中，需要从GachaClothesData中提取等级
+	//旧版本客户端可能没有这张表，读取失败时不影响其他卡池
+	var gachaClothesData pb.GachaClothesData
+	err = util.GetTableData(tableDir, &gachaClothesData)
+	if err != nil {
+		logger.Logger.Errorf("读取皮肤池掉落列表失败:%v", err)
+	}
+	for _, unit := range gachaClothesData.Units {
+		itemRankMap := make(map[int64]int64)
+		parseRateDes(unit.RateDesClothes, itemRankMap)
+		parseRateDes(unit.RateDesItem, itemRankMap)
+		ItemRankMap[unit.Id] = itemRankMap
+	}
+
 	var gachaTypeListData pb.GachaTypeListData
 	err = util.GetTableData(tableDir, &gachaTypeListData)
 	for i, unit := range gachaTypeListData.Units {
 		PoolTypeMap[unit.Id] = gachaTypeListData.Units[i]
+	}
+}
+
+// parseRateDes 解析形如"5:id:id,4:id:id"的掉落列表，将道具等级写入itemRankMap
+func parseRateDes(rateDes string, itemRankMap map[int64]int64) {
+	rateDes = strings.ReplaceAll(rateDes, "：", ":")
+	for _, group := range strings.Split(rateDes, ",") {
+		if group == "" {
+			continue
+		}
+		fieldList := strings.Split(group, ":")
+		rank, err := strconv.ParseInt(fieldList[0], 10, 64)
+		if err != nil || rank < 3 || rank > 5 {
+			logger.Logger.Errorf("未知的掉落列表:%s", group)
+			continue
+		}
+		for _, itemString := range fieldList[1:] {
+			itemId, err := strconv.ParseInt(itemString, 10, 64)
+			if err != nil {
+				logger.Logger.Errorf("未知的掉落道具:%s", itemString)
+				continue
+			}
+			itemRankMap[itemId] = rank
+		}
 	}
 }
