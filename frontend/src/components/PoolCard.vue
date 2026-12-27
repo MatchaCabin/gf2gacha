@@ -39,6 +39,9 @@ const title = (): string => {
 }
 // const tagType = ['primary', 'success', 'warning', 'danger']
 
+// 只有限定池和自选池区分Up和常驻，其他卡池不显示平均出Up抽数和歪率
+const hasUp = [3, 4, 6, 7].includes(props.pool.poolType)
+
 // 五星抽数对应的标签颜色阈值，依次为绿、蓝、黄的上限，超过则为红
 // 以综合概率1.89%的角色池为基准，概率不同的卡池按平均出金抽数之比缩放
 const getTagThreshold = () => {
@@ -167,8 +170,8 @@ const layoutStore = useLayoutStore()
       <div class="w-full text-sm text-purple-600">四星: {{ pool.rank4Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank4Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-blue-600">三星: {{ pool.rank3Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank3Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-green-600">平均出金抽数：{{ pool.rank5Count > 0 ? (rank5GachaCount / pool.rank5Count).toFixed(1) : '无' }}</div>
-      <div class="w-full text-sm text-pink-400" v-if="pool.poolType!=8&&pool.poolType!=9">平均出Up抽数：{{ pool.rank5Count - pool.loseCount > 0 ? (rank5GachaCount / (pool.rank5Count - pool.loseCount)).toFixed(1) : '无' }}</div>
-      <div class="w-full text-sm text-red-600" v-if="pool.poolType==3||pool.poolType==4||pool.poolType==6||pool.poolType==7">歪率: {{ pool.rank5Count > 0 ? Math.round(pool.loseCount * 10000 / (pool.rank5Count - pool.guaranteesCount)) / 100 + '%' : '0%' }}</div>
+      <div class="w-full text-sm text-pink-400" v-if="hasUp">平均出Up抽数：{{ pool.rank5Count - pool.loseCount > 0 ? (rank5GachaCount / (pool.rank5Count - pool.loseCount)).toFixed(1) : '无' }}</div>
+      <div class="w-full text-sm text-red-600" v-if="hasUp">歪率: {{ pool.rank5Count > 0 ? Math.round(pool.loseCount * 10000 / (pool.rank5Count - pool.guaranteesCount)) / 100 + '%' : '0%' }}</div>
     </div>
     <div class="w-full text-sm text-gray-400 flex flex-row justify-between" v-if="pool.recordList">
       <div>五星抽卡记录：</div>
