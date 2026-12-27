@@ -17,6 +17,11 @@ var (
 
 	PoolTypeMap = make(map[int64]*pb.GachaTypeListDataUnit)
 
+	// OptionalUpItemMap 自选角色池每期可自选的角色，与常驻角色不重叠
+	OptionalUpItemMap = make(map[int64]map[int64]struct{})
+	// PoolEndTimeMap 卡池结束时间
+	PoolEndTimeMap = make(map[int64]int64)
+
 	DollNameMapping   = make(map[string]int64)
 	WeaponNameMapping = make(map[string]int64)
 )
@@ -125,6 +130,16 @@ func init() {
 					logger.Logger.Panic(err)
 				}
 				ItemRankMap[unit.Id][weaponId] = rank
+			}
+		}
+
+		PoolEndTimeMap[unit.Id] = unit.EndTime
+
+		//自选角色池不知道玩家选了谁，但可自选的角色都不是常驻角色，因此出的五星不在自选列表中就是歪
+		if unit.Type == 6 && len(unit.OptionalUpItem) > 0 {
+			OptionalUpItemMap[unit.Id] = make(map[int64]struct{})
+			for _, itemId := range unit.OptionalUpItem {
+				OptionalUpItemMap[unit.Id][itemId] = struct{}{}
 			}
 		}
 

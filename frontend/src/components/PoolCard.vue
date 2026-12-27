@@ -40,14 +40,29 @@ const title = (): string => {
 // const tagType = ['primary', 'success', 'warning', 'danger']
 
 // 五星抽数对应的标签颜色阈值，依次为绿、蓝、黄的上限，超过则为红
-// 皮肤池综合概率1.18%，100抽保底，按与其他卡池(综合概率约1.89%)的平均出金抽数之比放大，并保证红色落在保底以内
-const tagThreshold = props.pool.poolType === 9 ? [65, 90, 95] : [40, 60, 65]
+// 其他卡池综合概率约1.89%，神秘箱和皮肤池按平均出金抽数之比放大
+const getTagThreshold = () => {
+  switch (props.pool.poolType) {
+    case 8:
+      // 综合概率0.28%，无保底
+      return [270, 405, 440]
+    case 9:
+      // 综合概率1.18%，100抽保底，需保证红色落在保底以内
+      return [65, 90, 95]
+    default:
+      return [40, 60, 65]
+  }
+}
+const tagThreshold = getTagThreshold()
 const tagType = (count: number) => {
   if (count <= tagThreshold[0]) return 'success'
   if (count <= tagThreshold[1]) return 'primary'
   if (count <= tagThreshold[2]) return 'warning'
   return 'danger'
 }
+
+// 出五星所用的总抽数，不能用总抽数减已垫抽数，因为有的卡池各期之间不继承保底
+const rank5GachaCount = (props.pool.recordList ?? []).reduce((sum, record) => sum + record.count, 0)
 
 const option = {
   tooltip: {
@@ -147,9 +162,9 @@ const layoutStore = useLayoutStore()
       <div class="w-full text-sm text-amber-600">五星: {{ pool.rank5Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank5Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-purple-600">四星: {{ pool.rank4Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank4Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
       <div class="w-full text-sm text-blue-600">三星: {{ pool.rank3Count }} [{{ pool.gachaCount > 0 ? Math.round(pool.rank3Count * 10000 / pool.gachaCount) / 100 + '%' : '0%' }}]</div>
-      <div class="w-full text-sm text-green-600">平均出金抽数：{{ pool.rank5Count > 0 ? ((pool.gachaCount - pool.storedCount) / pool.rank5Count).toFixed(1) : '无' }}</div>
-      <div class="w-full text-sm text-pink-400">平均出Up抽数：{{ pool.rank5Count - pool.loseCount > 0 ? ((pool.gachaCount - pool.storedCount) / (pool.rank5Count - pool.loseCount)).toFixed(1) : '无' }}</div>
-      <div class="w-full text-sm text-red-600" v-if="pool.poolType==3||pool.poolType==4">歪率: {{ pool.rank5Count > 0 ? Math.round(pool.loseCount * 10000 / (pool.rank5Count - pool.guaranteesCount)) / 100 + '%' : '0%' }}</div>
+      <div class="w-full text-sm text-green-600">平均出金抽数：{{ pool.rank5Count > 0 ? (rank5GachaCount / pool.rank5Count).toFixed(1) : '无' }}</div>
+      <div class="w-full text-sm text-pink-400">平均出Up抽数：{{ pool.rank5Count - pool.loseCount > 0 ? (rank5GachaCount / (pool.rank5Count - pool.loseCount)).toFixed(1) : '无' }}</div>
+      <div class="w-full text-sm text-red-600" v-if="pool.poolType==3||pool.poolType==4||pool.poolType==6">歪率: {{ pool.rank5Count > 0 ? Math.round(pool.loseCount * 10000 / (pool.rank5Count - pool.guaranteesCount)) / 100 + '%' : '0%' }}</div>
     </div>
     <div class="w-full text-sm text-gray-400 flex flex-row justify-between" v-if="pool.recordList">
       <div>五星抽卡记录：</div>

@@ -5,6 +5,7 @@ import (
 	"gf2gacha/model"
 	"gf2gacha/preload"
 	"github.com/pkg/errors"
+	"time"
 )
 
 func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
@@ -14,17 +15,16 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 	}
 
 	pool := model.Pool{PoolType: poolType}
-	var isPreviousLose bool
-	//皮肤池各期之间不继承保底，需要按期分别计算已垫抽数，其他卡池共用同一个计数
+	//自选角色池和皮肤池各期之间不继承保底，需要按期分别计算已垫抽数和大保底，其他卡池共用同一个计数
+	var pityKey int64
 	storedCountMap := make(map[int64]int64)
+	previousLoseMap := make(map[int64]bool)
 	for _, storedRecord := range localRecordList {
 		pool.GachaCount++
-		pool.StoredCount++
-		var storedKey int64
-		if poolType == 9 {
-			storedKey = storedRecord.PoolId
+		if poolType == 6 || poolType == 9 {
+			pityKey = storedRecord.PoolId
 		}
-		storedCountMap[storedKey]++
+		storedCountMap[pityKey]++
 		item := preload.ItemMap[storedRecord.ItemId]
 		itemRank := item.Rank
 		//神秘箱和皮肤池中道具自身的等级与卡池中的等级不一致，以卡池中的为准
@@ -32,28 +32,24 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 			itemRank = preload.ItemRankMap[storedRecord.PoolId][storedRecord.ItemId]
 		}
 		if itemRank == 5 {
-			if isPreviousLose {
+			if previousLoseMap[pityKey] {
 				pool.GuaranteesCount++
 			}
 			//检测是否歪
-			var lose bool
-			if upItemId, hasUp := preload.UpItemMap[storedRecord.PoolId]; hasUp && upItemId != storedRecord.ItemId {
+			lose := isLose(storedRecord.PoolId, storedRecord.ItemId)
+			if lose {
 				pool.LoseCount++
-				lose = true
-				isPreviousLose = true
-			} else {
-				isPreviousLose = false
 			}
+			previousLoseMap[pityKey] = lose
 
 			pool.RecordList = append(pool.RecordList, model.DisplayRecord{
 				Id:    item.Id,
 				Name:  preload.LangMap[item.Name.Id],
 				Lose:  lose,
-				Count: storedCountMap[storedKey],
+				Count: storedCountMap[pityKey],
 			})
 
-			pool.StoredCount -= storedCountMap[storedKey]
-			storedCountMap[storedKey] = 0
+			storedCountMap[pityKey] = 0
 			pool.Rank5Count++
 		} else if itemRank == 4 {
 			pool.Rank4Count++
@@ -64,5 +60,23 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 		}
 	}
 
+	//已垫抽数只看最近一期，自选角色池结束后保底作废
+	pool.StoredCount = storedCountMap[pityKey]
+	if endTime := preload.PoolEndTimeMap[pityKey]; poolType == 6 && endTime != 0 && time.Now().Unix() > endTime {
+		pool.StoredCount = 0
+	}
+
 	return pool, nil
+}
+
+// isLose 判断五星道具是否歪，没有Up信息的卡池视为不歪
+func isLose(poolId, itemId int64) bool {
+	if upItemId, hasUp := preload.UpItemMap[poolId]; hasUp {
+		return upItemId != itemId
+	}
+	if optionalUpItemMap, hasUp := preload.OptionalUpItemMap[poolId]; hasUp {
+		_, isUp := optionalUpItemMap[itemId]
+		return !isUp
+	}
+	return false
 }
