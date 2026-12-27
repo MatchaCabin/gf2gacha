@@ -165,7 +165,7 @@ func ExportMccExcel(uid, saveDir string) error {
 				poolId := record.PoolId
 				gachaTime := time.Unix(record.GachaTimestamp, 0).Format("2006年01月02日 15:04:05")
 				itemId := record.ItemId
-				itemName := preload.LangMap[preload.ItemMap[itemId].Name.Id]
+				itemName := getItemName(itemId)
 				err = excel.SetSheetRow(sheetName, cellName, &[]interface{}{poolId, gachaTime, itemId, itemName})
 				if err != nil {
 					return errors.WithStack(err)

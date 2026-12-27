@@ -375,8 +375,9 @@ func (a *App) CaptureStart() error {
 			}
 
 			logger.Logger.Infof("uid: %d\n", userInfo.User.GameUid)
-			logger.Logger.Infof("gachaUrl: %s\n", gachaUrl)
-			logger.Logger.Infof("accessToken: %s\n", accessToken)
+			//日志可能会被用户发给他人，不能记录登录凭证和链接参数
+			logger.Logger.Infof("gachaUrl: %s\n", req.URL.Host+req.URL.Path)
+			logger.Logger.Info("accessToken: 已获取")
 
 			runtime.EventsEmit(a.ctx, "captureSuccess")
 		}

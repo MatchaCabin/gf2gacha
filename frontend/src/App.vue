@@ -34,24 +34,22 @@ const getUidList = async () => {
   })
 }
 
-const getPoolInfo = async (poolType: number) => {
-  await GetPoolInfo(currentUid.value, poolType).then(result => {
-    let list = poolList.value
-    list.push(result)
-    poolList.value = list
-  })
-}
-
+// 每次加载的编号，加载途中切换UID时用来丢弃旧的加载，避免两个账号的卡片混在一起
+let poolRequestId = 0
 const getAllPoolInfo = async () => {
+  const requestId = ++poolRequestId
+  const uid = currentUid.value
   poolList.value = []
-  await getPoolInfo(3)
-  await getPoolInfo(4)
-  await getPoolInfo(6)
-  await getPoolInfo(7)
-  await getPoolInfo(1)
-  await getPoolInfo(5)
-  await getPoolInfo(8)
-  await getPoolInfo(9)
+  for (const poolType of [3, 4, 6, 7, 1, 5, 8, 9]) {
+    const pool = await GetPoolInfo(uid, poolType)
+    if (requestId !== poolRequestId) {
+      return
+    }
+    poolList.value.push(pool)
+  }
+  if (poolList.value.some(pool => pool.outdated)) {
+    ElMessage({message: '本地游戏数据不是最新，部分记录无法识别，统计可能不准确。请先启动游戏完成更新，再重开本工具', type: 'warning', plain: true, showClose: true, duration: 0})
+  }
 }
 
 const updatePoolInfo = async (isFull: boolean) => {

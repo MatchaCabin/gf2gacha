@@ -1,6 +1,7 @@
 package logic
 
 import (
+	"fmt"
 	"gf2gacha/logger"
 	"gf2gacha/model"
 	"gf2gacha/preload"
@@ -25,8 +26,13 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 			pityKey = storedRecord.PoolId
 		}
 		storedCountMap[pityKey]++
-		item := preload.ItemMap[storedRecord.ItemId]
-		itemRank := item.Rank
+		//游戏更新后本地数据表可能还是旧的，查不到新卡池或新道具，此时统计结果不准确，需要提示用户
+		item, hasItem := preload.ItemMap[storedRecord.ItemId]
+		_, hasPool := preload.PoolEndTimeMap[storedRecord.PoolId]
+		if !hasItem || !hasPool {
+			pool.Outdated = true
+		}
+		itemRank := item.GetRank()
 		//神秘箱和皮肤池中道具自身的等级与卡池中的等级不一致，以卡池中的为准
 		if poolType == 8 || poolType == 9 {
 			itemRank = preload.ItemRankMap[storedRecord.PoolId][storedRecord.ItemId]
@@ -43,8 +49,8 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 			previousLoseMap[pityKey] = lose
 
 			pool.RecordList = append(pool.RecordList, model.DisplayRecord{
-				Id:    item.Id,
-				Name:  preload.LangMap[item.Name.Id],
+				Id:    storedRecord.ItemId,
+				Name:  getItemName(storedRecord.ItemId),
 				Lose:  lose,
 				Count: storedCountMap[pityKey],
 			})
@@ -69,6 +75,15 @@ func GetPoolInfo(uid string, poolType int64) (model.Pool, error) {
 	}
 
 	return pool, nil
+}
+
+// getItemName 获取道具名称，本地数据表中查不到时返回带Id的占位名称
+func getItemName(itemId int64) string {
+	item, hasItem := preload.ItemMap[itemId]
+	if !hasItem {
+		return fmt.Sprintf("未知道具%d", itemId)
+	}
+	return preload.LangMap[item.GetName().GetId()]
 }
 
 // isLose 判断五星道具是否歪，没有Up信息的卡池视为不歪
